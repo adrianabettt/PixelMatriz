@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio Pixel Matriz</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; background-color: #f7f9fc; padding: 20px; min-height: 100vh; margin: 0; }
+        .card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; max-width: 600px; flex-grow: 1; }
+        h1 { color: #2980b9; margin-top: 0; font-size: 1.8em; text-transform: uppercase; letter-spacing: 1px; }
+        
+        /* Nova seção de instruções */
+        .painel-instrucoes { background: #e8f4fd; border-radius: 10px; padding: 15px; margin-bottom: 15px; text-align: left; border-left: 5px solid #2980b9; }
+        .painel-instrucoes h3 { margin: 0 0 8px 0; color: #2980b9; font-size: 1em; }
+        .painel-instrucoes ol { margin: 0; padding-left: 20px; font-size: 0.9em; color: #444; }
+        
+        .instrucoes-coords { background: #fff9db; border-radius: 8px; padding: 15px; margin-bottom: 20px; text-align: left; border: 1px solid #ffe066; }
+        .grid { display: grid; grid-template-columns: repeat(11, 35px); grid-template-rows: repeat(11, 35px); gap: 2px; background-color: #dfe6e9; padding: 10px; border-radius: 8px; margin: 0 auto; }
+        .cell { width: 35px; height: 35px; background-color: white; border-radius: 3px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.15s; font-size: 9px; color: #eee; }
+        .header-cell { background-color: #34495e; color: white; font-weight: bold; cursor: default; font-size: 13px; }
+        .selected { background-color: #f1c40f !important; box-shadow: inset 0 0 5px rgba(0,0,0,0.2); }
+        .coords-display { font-family: 'Courier New', monospace; font-weight: bold; color: #d35400; line-height: 1.8; }
+        .controls { margin-top: 20px; display: flex; gap: 10px; justify-content: center; }
+        button { padding: 10px 20px; cursor: pointer; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; }
+        .btn-check { background: #27ae60; color: white; }
+        .btn-new { background: #2980b9; color: white; }
+        #feedback { margin-top: 15px; font-weight: bold; min-height: 1.5em; } 
+        
+        footer {
+            margin-top: 40px;
+            padding: 20px;
+            width: 100%;
+            border-top: 1px solid #dfe6e9;
+            color: #636e72;
+            font-size: 0.9em;
+            text-align: center;
+        }
+        .copyright { font-weight: bold; color: #2d3436; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>Pixel Matriz: O Desafio Lógico</h1>
+    
+    <div class="painel-instrucoes">
+        <h3>Como Jogar:</h3>
+        <ol>
+            <li>Observe a lista de <strong>coordenadas (Linha, Coluna)</strong> no quadro amarelo.</li>
+            <li>Encontre o número da <strong>Linha</strong> (na esquerda) e o da <strong>Coluna</strong> (no topo).</li>
+            <li>Clique no quadrado onde os dois números se encontram para pintá-lo.</li>
+            <li>Após pintar todas as coordenadas, clique em <strong>Verificar</strong> para ver se acertou!</li>
+        </ol>
+    </div>
+    
+    <div class="instrucoes-coords">
+        <p><strong>Dica:</strong> Siga a sequência para revelar o desenho oculto.</p>
+        <div id="lista-coords" class="coords-display"></div>
+    </div>
+
+    <div class="grid" id="matrix"></div>
+
+    <div class="controls">
+        <button class="btn-check" onclick="verificar()">Verificar Resultado</button>
+        <button class="btn-new" onclick="iniciarJogo()">Novo Desenho</button>
+    </div>
+    
+    <div id="feedback"></div>
+</div>
+
+<footer>
+    <p class="copyright">Material Pedagógico - Profª Adriana Bett Terebinto © 2026</p>
+    <p>Prática da habilidade EF04CO01 - Pensamento Computacional</p>
+</footer>
+
+<script>
+    const gridElement = document.getElementById('matrix');
+    const listaDisplay = document.getElementById('lista-coords');
+    const feedback = document.getElementById('feedback');
+    const size = 10;
+
+    const desenhos = [
+        {
+            nome: "Coração ❤️",
+            coords: ["2,3", "2,4", "2,7", "2,8", "3,2", "3,5", "3,6", "3,9", "4,2", "4,9", "5,3", "5,8", "6,4", "6,7", "7,5", "7,6"]
+        },
+        {
+            nome: "Estrela ✨",
+            coords: ["2,5", "2,6", "3,5", "3,6", "4,1", "4,2", "4,3", "4,4", "4,5", "4,6", "4,7", "4,8", "4,9", "4,10", "5,2", "5,9", "6,4", "6,7", "7,3", "7,8", "8,2", "8,9"]
+        },
+        {
+            nome: "Positivo 👍",
+            coords: [
+                "2,3", "3,2", "3,3", "4,2", "4,3", 
+                "5,2", "5,3", "5,4", "5,5", "5,6", "5,7", "5,8", 
+                "6,2", "6,3", "6,4", "6,5", "6,6", "6,7", "6,8", 
+                "7,2", "7,3", "7,4", "7,5", "7,6", "7,7", "7,8", 
+                "8,3", "8,4", "8,5", "8,6", "8,7"
+            ]
+        }
+    ];
+
+    let gabaritoAtual = [];
+
+    function criarGrade() {
+        gridElement.innerHTML = "";
+        for(let i=0; i<=size; i++) {
+            let cell = document.createElement('div');
+            cell.classList.add('cell', 'header-cell');
+            cell.innerText = i === 0 ? "" : i;
+            gridElement.appendChild(cell);
+        }
+        for (let r = 1; r <= size; r++) {
+            let rowHeader = document.createElement('div');
+            rowHeader.classList.add('cell', 'header-cell');
+            rowHeader.innerText = r;
+            gridElement.appendChild(rowHeader);
+            for (let c = 1; c <= size; c++) {
+                let cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.dataset.coord = `${r},${c}`;
+                cell.onclick = function() { this.classList.toggle('selected'); feedback.innerText = ""; };
+                gridElement.appendChild(cell);
+            }
+        }
+    }
+
+    function iniciarJogo() {
+        criarGrade();
+        const sorteado = desenhos[Math.floor(Math.random() * desenhos.length)];
+        gabaritoAtual = sorteado.coords;
+        listaDisplay.innerText = sorteado.coords.map(c => `(${c})`).join(" ");
+        feedback.innerText = "Desenho carregado! Boa sorte.";
+        feedback.style.color = "#636e72";
+    }
+
+    function verificar() {
+        const selecionados = Array.from(document.querySelectorAll('.selected')).map(el => el.dataset.coord);
+        const acertos = gabaritoAtual.every(c => selecionados.includes(c));
+        const semExtras = selecionados.length === gabaritoAtual.length;
+
+        if (acertos && semExtras) {
+            feedback.innerHTML = "🎉 Excelente! Você decodificou a matriz corretamente!";
+            feedback.style.color = "#27ae60";
+        } else {
+            feedback.innerHTML = "❌ Quase! Confira se clicou em todos os pares de números.";
+            feedback.style.color = "#e74c3c";
+        }
+    }
+
+    iniciarJogo();
+</script>
+</body>
+</html>
